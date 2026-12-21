@@ -1,0 +1,5 @@
+# Copy to local.toml (ignored) and edit machine paths.
+[[source]]
+kind = "soc"
+name = "msm8996"
+local = "../UniXNU-msm8996-common"

@@ -1,0 +1,3 @@
+# Firmware inputs for G0245D, from the stock QFIL package.
+# xbl.elf, M8996AAAAAAAAQ1234.elf, prog_ufs_firehose_8996_ddr.elf, NON-HLOS.bin,
+# adspso.bin, BTFM.bin, splash.img, board.dtb, rawprogram/gpt XMLs.

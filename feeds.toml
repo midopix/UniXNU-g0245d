@@ -1,0 +1,7 @@
+[[source]]
+name = "msm8996"
+kind = "soc"
+git = "https://github.com/midopix/UniXNU-msm8996-common"
+# Local override while the SoC feed is not yet published:
+# local.toml sets [[source]] kind="soc" name="msm8996" local="../UniXNU-msm8996-common"
+commit = "REQUIRED_SOC_COMMIT"
