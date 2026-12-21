@@ -19,12 +19,27 @@ include = [
   "SoftwareAES",
   "XnuPrelink",
   "DarwinBoot",
+  "Msm8996Platform",
 ]
 
 [kernel]
 defconfig = "g0245d_defconfig"
+archives = [
+  "build-corecrypto-14.py",
+  "build-corecrypto-14.py --namespace",
+  "component:ArmDTPlatform",
+  "component:ArmCpu",
+  "component:SoftwareAES",
+  "build-arm-driver.py Msm8996Platform",
+  "build-software-aes-bindings.py",
+  "build-mockfs-fixture.py",
+  "build-libpthread-kernel.py",
+]
 config_fragments = ["arch:configs/common.config", "soc:configs/msm8996.config", "os:configs/ios.config"]
 patch_series = ["soc:patches/xnu/series", "os:patches/xnu/series", "device:patches/xnu/series"]
+
+[kernel.embedded_components]
+Msm8996Platform = "build-arm-driver.py Msm8996Platform"
 
 [device_tree]
 source = "device:dts/g0245d.dts"
