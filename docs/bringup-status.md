@@ -19,7 +19,7 @@
 
 | 角色 | 仓库 | 当前提交 | 说明 |
 |---|---|---|---|
-| 上游构建器 | `Yuanchu000I/UniXNU` | 克隆上游 `main` | 提供 arch/OS profile、kits、构建脚本；**不要改** |
+| 上游构建器 | `UniXNU/UniXNU` | 本机 `733ec93`（官方 main，3,807★） | 提供 arch/OS profile、kits、构建脚本；**不要改** |
 | 设备仓 | `midopix/UniXNU-g0245d` | `4c32e1a` | `board.toml`、defconfig、DTS、`os-profiles/`、`feeds.toml` |
 | SoC 仓 | `midopix/UniXNU-msm8996-common` | `6705808` | `soc.toml`、`dts/msm8996.dtsi`、`drivers/Msm8996Platform` |
 | UEFI 仓 | `midopix/uefi-g0245d` | `365f8816` | Mu-Silicium fork + `g0245dPkg`、`Msm8996Pkg`、`Configs/g0245d.toml` |
@@ -27,11 +27,15 @@
 三个自有仓都带 `unixnu` GitHub topic（文档要求）。
 
 ```bash
-git clone --recurse-submodules https://github.com/Yuanchu000I/UniXNU.git
+git clone --recurse-submodules https://github.com/UniXNU/UniXNU.git     # 官方主仓（不是 fork）
 git clone https://github.com/midopix/UniXNU-g0245d.git
 git clone https://github.com/midopix/UniXNU-msm8996-common.git
 git clone --recurse-submodules https://github.com/midopix/uefi-g0245d.git
 ```
+
+> 注意区分：`Yuanchu000I/UniXNU` 是官方仓的一个 **fork**（0★、2026-12-03 后未更新），
+> 不要用它当上游。文档与 `devices.toml` 里出现的 `Yuanchu000I/UniXUN-g0345d` 之类是另一台机器的参考仓，
+> 只作参考，不参与我们的构建。
 
 ---
 
