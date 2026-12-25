@@ -6,7 +6,12 @@
 
 ---
 
-## 0. 一句话现状
+> **2026-12-25 更新**：现在有两条线——本机是干净官方树（内核可编但没跑过），公司机是 v7xx→v987 补丁线，
+> 已带官方 userdata 跑到 **pid1 exec**。**§8 是给公司机看的**：需要它上传哪些文件、v988 补丁怎么打。
+
+---
+
+## 0. 一句话现状（2026-12-21，本机这条线）
 
 内核已经能完整编译 + 链接（`kernel.macho` 55,615,488 B），EFI 包已生成，**三个自有仓库全部在线**；
 距离可刷写的 `boot.img` 只差 **UEFI 平台包（`uefi-g0245d`）里的板级数值和厂商 DXE 二进制**。
@@ -227,3 +232,90 @@ git -C uefi-g0245d rev-parse --short HEAD              # 期待 365f881
 ```
 
 > 第 4 步的 md5 若不同属正常（不同 clang patch 版本 / 不同 `jobs`），只要 `rc=0` 且产物存在即算通过。
+
+---
+
+## 8. 2026-12-25 接续：v987 线的位置，以及公司机需要上传的东西
+
+### 8.1 现在有两条线，分在不同机器
+
+| | 本机（写这份文档的这台） | 公司机 |
+|---|---|---|
+| 树 | `~/build/UniXNU`（12-21 按官方文档从零重建的干净树） | `/home/myth/g0245d-clean/UniXNU-runtime/`（v7xx → v987 补丁线） |
+| 状态 | `build kernel` rc=0，`kernel.macho` md5 `2e3d58701bc9637ec8e57967320e3ed1`；**没有** `g0245d_rootdiag`/`g0245d_pin_text`，**没有** `NativeUfs8996` | v987 + 官方 userdata 已跑到 pid1 exec（`W st102 n2 u12248`；abort 落在 `__bcopyout+0x38` / `_load_init_program_at_path+0xa8`） |
+
+**本机缺的就是公司机上那棵树。** `/home/myth/g0245d-clean` 在本机不存在（12-21 清理时删掉了）；
+D 盘备份里最新的东西只到 v981 时代，不含 v987 补丁栈：
+
+| 位置 | 内容 | 时间 |
+|---|---|---|
+| `D:\G0245D-backup-20261221\` | 9 个仓镜像 + 122 个旧 boot.img（最高 v981） | 12-21 |
+| `D:\G0245D\tree-archive\retired-buildtrees-2026-12-02.tar.gz` | 1.7G 退役构建树 | 12-02 |
+| `D:\G0245D-repo-stage\` | 早期设备仓草稿（5.8M） | 12 月初 |
+| `D:\G0245D\auto-flash\auto-pipeline.log` | 12-20 之后 D 盘没有新文件 | 12-20 |
+
+本机 `IM/.tmp` 里还留着旧线的 `patch_v796.py … patch_v876.py`，能参考格式，但不含 v9xx。
+
+### 8.2 本机已经做好的（就等上传）
+
+- **`patch_v988.sh`**（在云盘 `G0245D/v988/`，也在本目录）：回答「根是 apfs 还是 mockfs」
+  - `bsd/vfs/vfs_subr.c`：新增 `g0245d_rootfs_name[16]`；`vfs_mountroot()` 成功分支记 `vfsp->vfc_name`
+  - `iokit/bsddev/IOKitBSDInit.cpp`：`g0245d_rootdiag()` 在 pin 2 之后加 pin 3 → `F %.8s`
+  - `vfs_subr.c` 这半**已在本机官方树编译验证**：`unixnu kernel` rc=0，`kernel.macho` md5 `2bd1a210436b127c4cb16cbf4c359a94`
+  - `IOKitBSDInit.cpp` 这半没在海跑过的树上编过，需要公司机那棵树
+
+### 8.3 请公司机传到云盘 `G0245D/v987-tree/` 的东西
+
+> 只要「树 + 脚本 + 配置」，**不要** IPSW / feeds / 大镜像（这些两边都能重建）。
+
+| # | 要什么 | 为什么 |
+|---|---|---|
+| 1 | `tree` 的全部源码/脚本（排除 `.cache`、`build`） | 里面是 `drivers/NativeUfs8996/`（SHNGROOT 窗口逻辑）、`kits/`、`package/`、`patches/`、`scripts/`、`components.toml` |
+| 2 | `.cache/xnu-work` 里被改过的文件及清单 | v7xx→v987 整条 xnu 补丁（`g0245d_rootdiag`、`g0245d_pin_text`、`g0245d_trace`、mockfs 相关） |
+| 3 | 这一轮的 `patch_v9*.sh`（v980–v987 那段） | 知道每版改了什么，方便回退 / 复核 |
+| 4 | `build987.sh` / `pack987.sh` / `verify_v987.sh` | 打包流程（含 7882 B 原厂尾怎么接到 `full-sig.img` 上） |
+| 5 | 配置快照：`.config`、`tree/components.toml`、`unixnu.lock`、`board.toml`、`local.toml` | 公司机的 `.config`/`board.toml` 与 GitHub 上设备仓已不一致（如 `[kernel].archives` 是否带 mockfs） |
+| 6 | 7882 B 原厂尾文件（若不在脚本引用的路径里） | `boot.img → full-sig.img` 需要 |
+| 7 | `/opt/unixnu-linux/llvm/bin/clang --version` 输出 | 对齐工具链 |
+
+### 8.4 一条命令把 1–5 打包（公司机执行）
+
+```sh
+TREE=/home/myth/g0245d-clean/UniXNU-runtime/out/g0245d/ios-16.5-20F66/g0245d
+cd "$TREE" || exit 1
+
+# 1) tree 源码/脚本（不含 .cache、build）
+tar czf /tmp/g0245d-tree-src.tgz --exclude=.cache --exclude=build -C tree .
+
+# 2) xnu-work 里改过的文件
+if git -C tree/.cache/xnu-work rev-parse --git-dir >/dev/null 2>&1; then
+  git -C tree/.cache/xnu-work status --porcelain=v1 > /tmp/g0245d-xnu-changed.txt
+  (cd tree/.cache/xnu-work && git status --porcelain=v1 | awk '{print $2}' \
+      | tar czf /tmp/g0245d-xnu-changed.tgz -T -)
+else
+  find tree/.cache/xnu-work -newer tree/.cache/xnu-work/Makefile -type f \
+      \( -name '*.c' -o -name '*.cpp' -o -name '*.h' -o -name '*.s' -o -name '*.S' \) \
+      > /tmp/g0245d-xnu-changed.txt
+  tar czf /tmp/g0245d-xnu-changed.tgz -C tree/.cache/xnu-work -T /tmp/g0245d-xnu-changed.txt
+fi
+
+# 3) 配置快照
+cp .config            /tmp/g0245d-dot-config
+cp tree/components.toml /tmp/g0245d-components.toml
+cp /home/myth/unixnu/*.toml /tmp/ 2>/dev/null || true
+
+ls -lh /tmp/g0245d-*.tgz /tmp/g0245d-*.txt /tmp/g0245d-* 2>/dev/null
+```
+
+把 `g0245d-tree-src.tgz`、`g0245d-xnu-changed.tgz`、`g0245d-xnu-changed.txt`、配置快照，
+以及 `g0245d-wsl-scripts.tgz`（`tar czf g0245d-wsl-scripts.tgz -C <IM>/.tmp wsl`）一起传到云盘 `G0245D/v987-tree/`。
+
+> 注意：`git status --porcelain` 只列已跟踪文件的改动，**未跟踪的新文件**要单独看
+> `git status --short | grep '^??'`；若是后者请一并打进包。
+
+### 8.5 拿到之后本机怎么继续
+
+1. 解包覆盖本机 `~/build/UniXNU/out/g0245d/ios-16.5-20F66/g0245d/tree`，`xnu-work` 解包到 `tree/.cache/xnu-work`；
+2. `bash patch_v988.sh <tree>`（vfs 那半已验证，IOKitBSDInit 那半靠 pin 锚点，缺失会直接报错停下）；
+3. `./unixnu kernel --skip-setup -j 12 --kernelcache out/ipsw/20F66/kernelcache.decompressed`；
+4. 按 `pack987.sh` 的步骤出 `kernel.macho` → `boot.img` → `full-sig.img`，传回云盘 `G0245D/v988/`。
