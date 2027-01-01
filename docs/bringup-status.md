@@ -6,8 +6,8 @@
 
 ---
 
-> **2026-12-25 更新**：现在有两条线——本机是干净官方树（内核可编但没跑过），公司机是 v7xx→v987 补丁线，
-> 已带官方 userdata 跑到 **pid1 exec**。**§8 是给公司机看的**：需要它上传哪些文件、v988 补丁怎么打。
+> **2026-12-25 更新**：现在有两条线——本机是干净官方树（内核可编但没跑过），另一台机器是 v7xx→v987 补丁线，
+> 已带官方 userdata 跑到 **pid1 exec**。**§8 是给另一台机器看的**：需要它上传哪些文件、v988 补丁怎么打。
 
 ---
 
@@ -58,7 +58,7 @@ git clone --recurse-submodules https://github.com/midopix/uefi-g0245d.git
 
 ---
 
-## 3. 公司机从零复现
+## 3. 另一台机器从零复现
 
 ### 3.1 系统依赖（Ubuntu/Debian）
 
@@ -202,7 +202,7 @@ ls out/g0245d/ios-16.5-20F66/g0245d/package/Build/Out/AARCH64-DEBUG/
 
 ## 6. 踩过的坑（直接跳过）
 
-1. **`/home/myth` 下的旧 clone 不能用于推送**：历史含序列号与家目录路径，只能构建。
+1. **`$HOME` 下的旧 clone 不能用于推送**：历史含序列号与家目录路径，只能构建。
 2. **`tar -T` 用管道会截断**：打包镜像清单要先写文件再 `tar -T list`（曾漏 4 个镜像）。
 3. **Windows 侧内联 `bash -c` 会吃掉引号和 `$(date)`**：所有多步命令写成 `.sh` 脚本再 `wsl.exe -- bash <绝对路径>` 执行。
 4. **`fastboot` 不能并发**：两个进程抢 USB 会把 bootloader 会话打死（`devices` 仍列序列号但 `getvar` 全超时），只能拔插或长按电源 10 秒。
@@ -235,16 +235,16 @@ git -C uefi-g0245d rev-parse --short HEAD              # 期待 365f881
 
 ---
 
-## 8. 2026-12-25 接续：v987 线的位置，以及公司机需要上传的东西
+## 8. 2026-12-25 接续：v987 线的位置，以及另一台机器需要上传的东西
 
 ### 8.1 现在有两条线，分在不同机器
 
-| | 本机（写这份文档的这台） | 公司机 |
+| | 本机（写这份文档的这台） | 另一台机器 |
 |---|---|---|
-| 树 | `~/build/UniXNU`（12-21 按官方文档从零重建的干净树） | `/home/myth/g0245d-clean/UniXNU-runtime/`（v7xx → v987 补丁线） |
+| 树 | `~/build/UniXNU`（12-21 按官方文档从零重建的干净树） | `$HOME/g0245d-clean/UniXNU-runtime/`（v7xx → v987 补丁线） |
 | 状态 | `build kernel` rc=0，`kernel.macho` md5 `2e3d58701bc9637ec8e57967320e3ed1`；**没有** `g0245d_rootdiag`/`g0245d_pin_text`，**没有** `NativeUfs8996` | v987 + 官方 userdata 已跑到 pid1 exec（`W st102 n2 u12248`；abort 落在 `__bcopyout+0x38` / `_load_init_program_at_path+0xa8`） |
 
-**本机缺的就是公司机上那棵树。** `/home/myth/g0245d-clean` 在本机不存在（12-21 清理时删掉了）；
+**本机缺的就是另一台机器上那棵树。** `$HOME/g0245d-clean` 在本机不存在（12-21 清理时删掉了）；
 D 盘备份里最新的东西只到 v981 时代，不含 v987 补丁栈：
 
 | 位置 | 内容 | 时间 |
@@ -262,9 +262,9 @@ D 盘备份里最新的东西只到 v981 时代，不含 v987 补丁栈：
   - `bsd/vfs/vfs_subr.c`：新增 `g0245d_rootfs_name[16]`；`vfs_mountroot()` 成功分支记 `vfsp->vfc_name`
   - `iokit/bsddev/IOKitBSDInit.cpp`：`g0245d_rootdiag()` 在 pin 2 之后加 pin 3 → `F %.8s`
   - `vfs_subr.c` 这半**已在本机官方树编译验证**：`unixnu kernel` rc=0，`kernel.macho` md5 `2bd1a210436b127c4cb16cbf4c359a94`
-  - `IOKitBSDInit.cpp` 这半没在海跑过的树上编过，需要公司机那棵树
+  - `IOKitBSDInit.cpp` 这半没在海跑过的树上编过，需要另一台机器那棵树
 
-### 8.3 请公司机传到云盘 `G0245D/v987-tree/` 的东西
+### 8.3 请另一台机器传到云盘 `G0245D/v987-tree/` 的东西
 
 > 只要「树 + 脚本 + 配置」，**不要** IPSW / feeds / 大镜像（这些两边都能重建）。
 
@@ -274,14 +274,14 @@ D 盘备份里最新的东西只到 v981 时代，不含 v987 补丁栈：
 | 2 | `.cache/xnu-work` 里被改过的文件及清单 | v7xx→v987 整条 xnu 补丁（`g0245d_rootdiag`、`g0245d_pin_text`、`g0245d_trace`、mockfs 相关） |
 | 3 | 这一轮的 `patch_v9*.sh`（v980–v987 那段） | 知道每版改了什么，方便回退 / 复核 |
 | 4 | `build987.sh` / `pack987.sh` / `verify_v987.sh` | 打包流程（含 7882 B 原厂尾怎么接到 `full-sig.img` 上） |
-| 5 | 配置快照：`.config`、`tree/components.toml`、`unixnu.lock`、`board.toml`、`local.toml` | 公司机的 `.config`/`board.toml` 与 GitHub 上设备仓已不一致（如 `[kernel].archives` 是否带 mockfs） |
+| 5 | 配置快照：`.config`、`tree/components.toml`、`unixnu.lock`、`board.toml`、`local.toml` | 另一台机器的 `.config`/`board.toml` 与 GitHub 上设备仓已不一致（如 `[kernel].archives` 是否带 mockfs） |
 | 6 | 7882 B 原厂尾文件（若不在脚本引用的路径里） | `boot.img → full-sig.img` 需要 |
 | 7 | `/opt/unixnu-linux/llvm/bin/clang --version` 输出 | 对齐工具链 |
 
-### 8.4 一条命令把 1–5 打包（公司机执行）
+### 8.4 一条命令把 1–5 打包（另一台机器执行）
 
 ```sh
-TREE=/home/myth/g0245d-clean/UniXNU-runtime/out/g0245d/ios-16.5-20F66/g0245d
+TREE=$HOME/g0245d-clean/UniXNU-runtime/out/g0245d/ios-16.5-20F66/g0245d
 cd "$TREE" || exit 1
 
 # 1) tree 源码/脚本（不含 .cache、build）
@@ -302,7 +302,7 @@ fi
 # 3) 配置快照
 cp .config            /tmp/g0245d-dot-config
 cp tree/components.toml /tmp/g0245d-components.toml
-cp /home/myth/unixnu/*.toml /tmp/ 2>/dev/null || true
+cp $HOME/unixnu/*.toml /tmp/ 2>/dev/null || true
 
 ls -lh /tmp/g0245d-*.tgz /tmp/g0245d-*.txt /tmp/g0245d-* 2>/dev/null
 ```
@@ -319,3 +319,57 @@ ls -lh /tmp/g0245d-*.tgz /tmp/g0245d-*.txt /tmp/g0245d-* 2>/dev/null
 2. `bash patch_v988.sh <tree>`（vfs 那半已验证，IOKitBSDInit 那半靠 pin 锚点，缺失会直接报错停下）；
 3. `./unixnu kernel --skip-setup -j 12 --kernelcache out/ipsw/20F66/kernelcache.decompressed`；
 4. 按 `pack987.sh` 的步骤出 `kernel.macho` → `boot.img` → `full-sig.img`，传回云盘 `G0245D/v988/`。
+---
+
+## 9. 2027-01-01 接续：v988 → v1202，现在的状态
+
+> 本节接着 §8。§8 里「另一台机器」那条线（v987 起 → 现在 v1202）是本轮工作的主线。
+> 逐版的探针/改树脚本按版本收在 `artifacts/bringup/vNNNN/`，合并态内核 diff 在
+> `artifacts/bringup/kernel-state/`，完整交接见 `docs/handoff-2027-01-01.md`。
+
+### 9.1 这条线走到了哪里
+
+| 阶段 | 结果 |
+|---|---|
+| 根文件系统 / pid 1 | rootfs 挂上，launchd 起来，进入 launchd boot-tasks |
+| fsck | **通过**（v1195 起） |
+| 现在卡在 | `mount-phase-1`（`/sbin/mount -P 1`，pid 3）→ `exit(77)` |
+
+`exit(77)` = `EX_NOPERM`。v1199 的失败 syscall 环（`unix_syscall` 返回路径 +
+`pid>=3 && errno!=ENOENT` 过滤）抓到末条：`sc=167 mount(type="bindfs") errno=1 EPERM`。
+源码在 `bsd/miscfs/bindfs/bind_vfsops.c:146`：
+
+```c
+if (!native_bindfs_boot_mount && !IOCurrentTaskHasEntitlement("com.apple.private.bindfs-allow"))
+    return EPERM;
+```
+
+`/sbin/mount` 里确实带这个 entitlement 名。内核侧 `IOTaskHasEntitlement()`
+（`iokit/bsddev/IOKitBSDInit.cpp`）走 `amfi->OSEntitlements.queryEntitlementBooleanWithProc()`，
+`amfi == NULL` 时返回 false。v1200 在 `amfi == NULL` 分支放行并记名 → 读数不变；
+v1201 滚动环 + 按 nm 偏移直读槽位，证实 `amfi != NULL`、失败在查询本身。
+**v1202**（已入树，未编译）把放行挪到「AMFI 查询失败」分支，并把读数数组挪进 64KB 窗口。
+
+这一段的核心修复链：v1193 锁定共享页污染真凶 `g0245d_force_write`（`sleh.c` 对已驻留页
+原地加写权限、不 COW）→ v1194 该路径改交 `vm_fault` 真 COW → v1195 推广到全部用户写缺页
+并加同页熔断，**fsck 通过**，崩溃点前移到 `mount-phase-1`。
+
+### 9.2 两条硬规则（后面都会再用到）
+
+1. **读数窗口只有 64KB**（EDL 基址 `WINVA=0x07b08600`）：新探针数组必须定义在
+   `arm_init.c` 窗口前部（`g0245d_ga_*` 附近），符号偏移 < 65536；v1200/v1201 读到
+   `fsc_n=0` 是假象——`g0245d_fsc_n` 落在偏移 65744（窗外），数据靠 `dumpfsc.py`
+   按 nm 偏移直读槽位救回。`allNNNN.sh` 的 `OUT_OF_WINDOW` 校验比真实窗口宽，别只信它。
+2. **什么不进公开仓**：见 `docs/PUBLISHING.md`。boot 镜像、EDL 原始 dump、运行日志、
+   每版解析 `p*.txt`、`nm*.txt`、截屏都留在云盘；仓里只收可复现的源码/脚本/文档。
+
+### 9.3 下一步
+
+1. 编译 v1202：补丁已在树里，**不要再跑 `patch1202.py`**（锚点已消耗）；
+   构建脚本用不内嵌 patch 的 `all1202b.sh` 那一版；
+2. deploy（Windows git-bash）→ 把 deploy 的 md5 写进 `EXPECT=` → `flash-guard` 唯一实例 →
+   人手进 fastboot → 约 12 分钟后 `watch` 自动读数 → `parse1202.py`；
+3. 期望：`ent` 环出现 `com.apple.private.bindfs-allow`，`mount-phase-1` 通过，
+   读数后移到 `mount-phase-2` 或更后。
+
+> 本轮（v1048–v1202）的逐版解读、读数、镜像不随仓发布，在云盘 `G0245D/` 下。
