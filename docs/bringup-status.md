@@ -218,7 +218,7 @@ ls out/g0245d/ios-16.5-20F66/g0245d/package/Build/Out/AARCH64-DEBUG/
 
 ```bash
 # 1) 三个仓的提交对得上
-git -C UniXNU-g0245d rev-parse --short HEAD            # 期待 4c32e1a
+git -C UniXNU-g0245d rev-parse --short HEAD            # 期待 add8bfe（2027-01-01）
 git -C UniXNU-msm8996-common rev-parse --short HEAD    # 期待 6705808
 git -C uefi-g0245d rev-parse --short HEAD              # 期待 365f881
 
