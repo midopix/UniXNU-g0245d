@@ -1,0 +1,23 @@
+# SHA-256 of the validation inputs pinned in this directory.
+# The upstream checker itself is unchanged; only its component catalog is the
+# explicitly tested catalog for this board. Update hashes with the files.
+
+# Hashes are over LF-normalized bytes: the repository .gitattributes sets
+# `* text=auto eol=lf`, so GitHub Actions checks these files out with LF.
+[sha256]
+"ci/upstream/scripts/porting-record.py" = "c8f889b6cd1fdbc27339eb3f03bd5d7c8c5e7c0851d8fdb5f706e624baea7ce5"
+"ci/upstream/components.toml" = "a94763cf4bad6b3920648435aa7f508913e9f5f948cf0d4306580048ab6c7f82"
+"ci/fork/components.toml" = "805990a52cadcfc05cf1bec170c529cfdb530fdc6128736181077de753fa29d9"
+"ci/LICENSE" = "5b1d3d911103cb0f41641ec0964c5ac1f7e229f57aa072b6ac38bae913a1307b"
+"scripts/package.sh" = "3b49935c769353aaf96c3b5ccd1109b5959125deae80f77e0759d8ced76c13d6"
+
+[upstream]
+repository = "https://github.com/UniXNU/UniXNU.git"
+schema_commit = "1d7dcc7b23c58ea0f9d7c0cff2c211b3d9e99767"
+
+[fork]
+repository = "https://github.com/midopix/UniXNU-g0245d.git"
+scope = "MSM8996 platform catalog addition (Msm8996Platform)"
+
+[validation]
+mode = "unchanged official record checker with explicitly pinned board catalog"

@@ -1,11 +1,17 @@
 # UniXNU-g0245d
 
+[![Device documentation](https://github.com/midopix/UniXNU-g0245d/actions/workflows/porting-record.yml/badge.svg)](https://github.com/midopix/UniXNU-g0245d/actions/workflows/porting-record.yml)
+
 Gree G0245D (格力手机·色界) device repository for UniXNU, format 2.
 
 - Board: `g0245d`, SoC `msm8996`, OS profile `ios-16.5-20F66` (XNU 8796, 4 KiB pages).
 - Build: `./unixnu defconfig g0245d_defconfig -D ../UniXNU-g0245d` then
   `fetch`, `status --json`, `tree`, `build kernel`.
-- SoC support: `UniXNU-msm8996-common` (local override in `local.toml` until published).
+- SoC support: [`midopix/UniXNU-msm8996-common`](https://github.com/midopix/UniXNU-msm8996-common)
+  (pinned in `feeds.toml`; private checkouts go through `local.toml`).
+- Porting record: [`porting.toml`](porting.toml), validated by
+  `python3 scripts/check-repository.py` — the unchanged official checker plus a pinned
+  catalog ([`ci/README.md`](ci/README.md)).
 
 ## Status
 

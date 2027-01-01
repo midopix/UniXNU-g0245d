@@ -42,3 +42,15 @@ WSL 挂载的 Windows 用户目录（`/mnt/<drive>/Users/<user>/`）、16 位数
 
 > 注意这个闸门**不查** Windows 风格路径（`C:/Users/<name>/...`）和裸用户名；
 > 这两类在发布前要人工/额外 grep 一遍。
+
+## 四、记录校验（CI / 本地）
+
+```sh
+python3 scripts/check-repository.py            # porting.toml + pins
+python3 scripts/check-repository.py --base REV # 另查：改动的非文档文件都有归属 area 且 findings/evidence 已更新
+```
+
+`ci/upstream/` 是上游 `UniXNU/UniXNU` 官方校验器与 `components.toml` 的钉住副本（schema commit
+见 `ci/pins.toml`）；`ci/fork/components.toml` 在其上只加 `Msm8996Platform` 一条（SoC feed 提供、
+上游目录未注册）。新增目录或改 `porting.toml` 覆盖范围时，把对应通配加进某个 area 的 `paths`，
+并在 `ci/pins.toml` 同步哈希。

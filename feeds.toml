@@ -2,6 +2,6 @@
 name = "msm8996"
 kind = "soc"
 git = "https://github.com/midopix/UniXNU-msm8996-common"
-# Local override while the SoC feed is not yet published:
-# local.toml sets [[source]] kind="soc" name="msm8996" local="../UniXNU-msm8996-common"
+# Local checkout override (machine paths go to local.toml, not here):
+# [[source]] kind="soc" name="msm8996" local="../UniXNU-msm8996-common"
 commit = "67058088e69118ac3282b196c69c786aac542a22"

@@ -105,7 +105,7 @@ target = "DEBUG"
 ./unixnu tree
 ```
 
-> **注意**：`unixnu.lock` 由 `fetch` 生成，设备仓里要提交它（当前设备仓尚未包含，见 §5.2）。
+> **注意**：`unixnu.lock` 由 `fetch` 生成，已随仓提交（见仓库根 `unixnu.lock`）。
 
 ### 3.5 内核
 
@@ -166,13 +166,16 @@ ls out/g0245d/ios-16.5-20F66/g0245d/package/Build/Out/AARCH64-DEBUG/
 
 ### 4.2 设备仓待补（文档 "Complete the repository" 要求）
 
-| 文件 | 状态 | 说明 |
+| 文件 | 状态（2027-01-01） | 说明 |
 |---|---|---|
-| `porting.toml` | ❌ 缺 | 发布到官方设备目录必需，按 area 记录实现状态与证据 |
-| `proprietary-files.txt` | ❌ 缺 | 记录每个厂商固件文件的来源与哈希 |
-| `unixnu.lock` | ❌ 缺 | `./unixnu fetch` 后提交 |
-| `README.md` | ⚠️ 模板 | 要写清板级范围、构建命令、设备记录链接 |
-| `.github/workflows/porting-record.yml` | ⚠️ 模板 | 官方要求 `Porting record` 检查通过 |
+| `porting.toml` | ✅ 真实记录 | 13 个 area 全量重写；firmware/cpu/memory/storage/packaging/diagnostics 为 device-verified，configuration/display 为 implemented，其余 planned |
+| `proprietary-files.txt` | ✅ 哈希表 | 原厂 QFIL 包 43 项：sha256 / size / kind / 文件名（`scripts/extract-files.py` 生成） |
+| `unixnu.lock` | ✅ 已提交 | `./unixnu fetch` 产物，8 个源（含 xnu `c54f35ca`） |
+| `README.md` | ✅ 已改 | 板级范围、构建命令、状态、CI 徽标与链接 |
+| `.github/workflows/porting-record.yml` | ✅ 本地化 | 上游目录缺 `Msm8996Platform`：改跑同一个官方校验器 + `ci/` 钉住的目录（`scripts/check-repository.py`，见 `ci/README.md`）；`package.yml` 模板副本已删（UEFI 线能编后再回来） |
+
+> 上游 `UniXNU/UniXNU` 的 `components.toml` 注册 `Msm8996Platform` 之后，可切回官方
+> reusable workflow（`uses: UniXNU/UniXNU/.github/workflows/porting-record.yml@main`）。
 
 ### 4.3 然后才是刷机与验证
 
@@ -373,3 +376,14 @@ v1201 滚动环 + 按 nm 偏移直读槽位，证实 `amfi != NULL`、失败在�
    读数后移到 `mount-phase-2` 或更后。
 
 > 本轮（v1048–v1202）的逐版解读、读数、镜像不随仓发布，在云盘 `G0245D/` 下。
+
+### 9.4 2027-01-01 仓整理（顺带）
+
+- `porting.toml` 从上游 example 模板换成真实记录（13 area，状态取自 v1202 实测）；
+- 设备文档 CI 此前 6 个提交全红（模板记录的 `device.name = "example"` 对不上 `board.toml`）。
+  现改跑 `scripts/check-repository.py`：同一个官方校验器 + `ci/fork/components.toml` 加一条
+  `Msm8996Platform`，`ci/pins.toml` 钉 SHA-256（上游 schema commit `1d7dcc7b`）；
+- 补进仓：`LICENSE`（BSD-2-Clause-Patent）、`.gitattributes`、`proprietary-files.txt`（真实哈希表）、
+  `scripts/extract-files.py`、`scripts/extract-qfil.sh`、`scripts/check-repository.py`、`ci/`；
+- 删除模板残留：`.github/workflows/package.yml`（`REPLACE/uefi-example` 占位，OS 选项里没有 ios-16.5）、
+  `configs/example_4k_defconfig`。
